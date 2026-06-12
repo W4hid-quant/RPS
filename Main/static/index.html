@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RPS — Learning AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --bg:         #0a0e1a;
+  --surface:    #111827;
+  --surface2:   #1a2235;
+  --border:     #1e2d4a;
+  --indigo:     #4f46e5;
+  --indigo-dim: #3730a3;
+  --cyan:       #00d4ff;
+  --cyan-dim:   #0099bb;
+  --green:      #22c55e;
+  --red:        #ef4444;
+  --amber:      #f59e0b;
+  --text:       #e8eaf6;
+  --muted:      #6b7a99;
+  --mono:       "JetBrains Mono", monospace;
+  --sans:       "Space Grotesk", sans-serif;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════ */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icons {
+  font-size: 22px;
+  letter-spacing: 4px;
+}
+
+.logo-text {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.logo-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--cyan);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.round-badge {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.round-badge span {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.btn-reset {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-reset:hover { border-color: var(--red); color: var(--red); }
+
+/* ── Main columns ── */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 0;
+  height: calc(100vh - 65px);
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   LEFT: ARENA
+═══════════════════════════════════════════ */
+.arena {
+  display: flex;
+  flex-direction: column;
+  padding: 32px 40px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+
+/* Scoreboard */
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.score-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  text-align: center;
+}
+
+.score-card.player { border-top: 3px solid var(--indigo); }
+.score-card.ai     { border-top: 3px solid var(--cyan); }
+
+.score-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  margin-bottom: 8px;
+}
+
+.score-number {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.score-card.player .score-number { color: var(--indigo); }
+.score-card.ai     .score-number { color: var(--cyan); }
+
+.score-ties {
+  text-align: center;
+}
+
+.ties-num {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.ties-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+/* Battle display */
+.battle {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.fighter {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 20px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.fighter.reveal {
+  animation: reveal 0.4s ease;
+}
+
+@keyframes reveal {
+  0%   { transform: scale(0.85); opacity: 0.5; }
+  60%  { transform: scale(1.06); }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
+.fighter-role {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-bottom: 16px;
+}
+
+.fighter-emoji {
+  font-size: 64px;
+  line-height: 1;
+  margin-bottom: 12px;
+  display: block;
+  filter: drop-shadow(0 0 16px rgba(79,70,229,0.4));
+}
+
+.fighter.player-side .fighter-emoji {
+  filter: drop-shadow(0 0 16px rgba(79,70,229,0.6));
+}
+.fighter.ai-side .fighter-emoji {
+  filter: drop-shadow(0 0 16px rgba(0,212,255,0.6));
+}
+
+.fighter-name {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--text);
+}
+
+.vs {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--muted);
+  font-family: var(--mono);
+  text-align: center;
+}
+
+/* Result banner */
+.result-banner {
+  text-align: center;
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 28px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-banner.show { opacity: 1; }
+.result-banner.win  { background: rgba(79,70,229,0.15); border: 1px solid rgba(79,70,229,0.4); color: var(--indigo); }
+.result-banner.lose { background: rgba(0,212,255,0.1);  border: 1px solid rgba(0,212,255,0.3); color: var(--cyan); }
+.result-banner.tie  { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: var(--amber); }
+
+/* Move buttons */
+.move-section {
+  text-align: center;
+}
+
+.move-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-bottom: 16px;
+}
+
+.move-buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+
+.move-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 28px;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: capitalize;
+  transition: all 0.18s;
+  min-width: 110px;
+  letter-spacing: 0.04em;
+}
+
+.move-btn .move-icon { font-size: 36px; transition: transform 0.18s; }
+
+.move-btn:hover {
+  border-color: var(--indigo);
+  color: var(--text);
+  background: var(--surface2);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(79,70,229,0.2);
+}
+
+.move-btn:hover .move-icon { transform: scale(1.15); }
+.move-btn:active { transform: translateY(0); }
+.move-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* History log */
+.history-section { margin-top: 32px; }
+
+.history-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-bottom: 12px;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.history-list::-webkit-scrollbar { width: 4px; }
+.history-list::-webkit-scrollbar-track { background: var(--surface); }
+.history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.history-round { color: var(--muted); width: 36px; flex-shrink: 0; }
+.history-moves { flex: 1; color: var(--text); }
+.history-result { font-weight: 700; flex-shrink: 0; }
+.history-result.win  { color: var(--indigo); }
+.history-result.lose { color: var(--cyan); }
+.history-result.tie  { color: var(--amber); }
+
+/* ═══════════════════════════════════════════
+   RIGHT: AI BRAIN PANEL
+═══════════════════════════════════════════ */
+.brain-panel {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.brain-panel::-webkit-scrollbar { width: 4px; }
+.brain-panel::-webkit-scrollbar-track { background: var(--surface); }
+.brain-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.panel-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.panel-header-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  animation: pulse 2s ease infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--cyan); }
+  50%       { opacity: 0.4; box-shadow: 0 0 4px var(--cyan); }
+}
+
+.panel-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+/* Thinking card */
+.thinking-card {
+  margin: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  min-height: 90px;
+  transition: all 0.3s;
+}
+
+.thinking-card.active {
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(0,212,255,0.1);
+}
+
+.thinking-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  margin-bottom: 10px;
+}
+
+.thinking-strategy {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 3px 10px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.strategy-pattern   { background: rgba(0,212,255,0.15); color: var(--cyan); }
+.strategy-frequency { background: rgba(79,70,229,0.2);  color: #818cf8; }
+.strategy-random    { background: rgba(107,122,153,0.2); color: var(--muted); }
+
+.thinking-text {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.thinking-confidence {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.conf-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.conf-bar-bg {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.conf-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--indigo), var(--cyan));
+  transition: width 0.5s ease;
+}
+
+.conf-pct {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--cyan);
+  width: 36px;
+  text-align: right;
+}
+
+/* Frequency bars */
+.section-block {
+  margin: 0 16px 16px;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.freq-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.freq-move {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+  width: 68px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.freq-bar-bg {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.freq-bar-rock      { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+.freq-bar-paper     { background: linear-gradient(90deg, var(--indigo), #818cf8); }
+.freq-bar-scissors  { background: linear-gradient(90deg, var(--cyan-dim), var(--cyan)); }
+
+.freq-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.freq-count {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  width: 28px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Pattern table */
+.pattern-grid {
+  display: grid;
+  grid-template-columns: 60px 1fr 1fr 1fr;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.pg-header {
+  color: var(--muted);
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.pg-row-label {
+  color: var(--muted);
+  padding: 6px 6px;
+  display: flex;
+  align-items: center;
+  font-size: 10px;
+}
+
+.pg-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 4px;
+  text-align: center;
+  color: var(--text);
+  transition: all 0.3s;
+  font-weight: 500;
+}
+
+.pg-cell.hot { background: rgba(0,212,255,0.12); border-color: rgba(0,212,255,0.3); color: var(--cyan); }
+
+/* Prediction display */
+.prediction-card {
+  margin: 0 16px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.prediction-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 4px;
+}
+
+.prediction-move {
+  font-size: 28px;
+}
+
+.prediction-text {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.prediction-counter {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Empty state */
+.empty-state {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 20px 0;
+  font-style: italic;
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS & STATES
+═══════════════════════════════════════════ */
+.fighter.waiting .fighter-emoji { filter: grayscale(1); opacity: 0.3; }
+
+.scanning {
+  display: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--cyan);
+  text-align: center;
+  padding: 8px 0;
+  letter-spacing: 0.2em;
+  animation: blink 0.8s step-end infinite;
+}
+
+.scanning.active { display: block; }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .brain-panel { border-top: 1px solid var(--border); }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- ── HEADER ── -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icons">🪨 📄 ✂️</div>
+      <div>
+        <div class="logo-text">Rock Paper Scissors</div>
+        <div class="logo-sub">with a learning AI 🧠</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="round-badge">Round <span id="round-num">0</span></div>
+      <button class="btn-reset" onclick="resetGame()">↺ New Game</button>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- ══════════════════════════════════════
+         LEFT: ARENA
+    ══════════════════════════════════════ -->
+    <div class="arena">
+
+      <!-- Scoreboard -->
+      <div class="scoreboard">
+        <div class="score-card player">
+          <div class="score-label">You</div>
+          <div class="score-number" id="score-player">0</div>
+        </div>
+        <div class="score-ties">
+          <div class="ties-num" id="score-ties">0</div>
+          <div class="ties-label">Ties</div>
+        </div>
+        <div class="score-card ai">
+          <div class="score-label">AI</div>
+          <div class="score-number" id="score-ai">0</div>
+        </div>
+      </div>
+
+      <!-- Battle display -->
+      <div class="battle">
+        <div class="fighter player-side waiting" id="fighter-player">
+          <div class="fighter-role">You</div>
+          <span class="fighter-emoji" id="player-emoji">🫥</span>
+          <div class="fighter-name" id="player-name">—</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="fighter ai-side waiting" id="fighter-ai">
+          <div class="fighter-role">AI</div>
+          <span class="fighter-emoji" id="ai-emoji">🤖</span>
+          <div class="fighter-name" id="ai-name">—</div>
+        </div>
+      </div>
+
+      <!-- Result banner -->
+      <div class="result-banner" id="result-banner">Make your move!</div>
+
+      <!-- Scanning indicator -->
+      <div class="scanning" id="scanning">SCANNING YOUR PATTERNS...</div>
+
+      <!-- Move buttons -->
+      <div class="move-section">
+        <div class="move-label">Choose your move</div>
+        <div class="move-buttons">
+          <button class="move-btn" id="btn-rock"     onclick="playMove('rock')">
+            <span class="move-icon">🪨</span> Rock
+          </button>
+          <button class="move-btn" id="btn-paper"    onclick="playMove('paper')">
+            <span class="move-icon">📄</span> Paper
+          </button>
+          <button class="move-btn" id="btn-scissors" onclick="playMove('scissors')">
+            <span class="move-icon">✂️</span> Scissors
+          </button>
+        </div>
+      </div>
+
+      <!-- Round history -->
+      <div class="history-section">
+        <div class="history-title">Round History</div>
+        <div class="history-list" id="history-list">
+          <div class="empty-state">No rounds yet — make your first move!</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════
+         RIGHT: AI BRAIN PANEL
+    ══════════════════════════════════════ -->
+    <div class="brain-panel">
+
+      <div class="panel-header">
+        <div class="panel-header-dot"></div>
+        <div class="panel-title">AI Brain</div>
+      </div>
+
+      <!-- Last thinking -->
+      <div class="thinking-card" id="thinking-card" style="margin-top:16px">
+        <div class="thinking-label">Last Decision</div>
+        <div class="empty-state" id="thinking-empty">Waiting for first round...</div>
+        <div id="thinking-content" style="display:none">
+          <span class="thinking-strategy" id="strategy-badge">—</span>
+          <div class="thinking-text" id="thinking-text"></div>
+          <div class="thinking-confidence">
+            <span class="conf-label">Conf.</span>
+            <div class="conf-bar-bg"><div class="conf-bar-fill" id="conf-bar" style="width:0%"></div></div>
+            <span class="conf-pct" id="conf-pct">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prediction card -->
+      <div class="prediction-card" id="prediction-card" style="display:none">
+        <span class="prediction-move" id="pred-emoji">—</span>
+        <div>
+          <div class="prediction-label">AI Predicted You'd Play</div>
+          <div class="prediction-text" id="pred-move">—</div>
+          <div class="prediction-counter" id="pred-counter">—</div>
+        </div>
+      </div>
+
+      <!-- Frequency analysis -->
+      <div class="section-block">
+        <div class="section-label">Your Move Frequency</div>
+        <div class="freq-row">
+          <div class="freq-move">🪨 Rock</div>
+          <div class="freq-bar-bg"><div class="freq-fill freq-bar-rock" id="freq-rock" style="width:0%"></div></div>
+          <div class="freq-count" id="count-rock">0</div>
+        </div>
+        <div class="freq-row">
+          <div class="freq-move">📄 Paper</div>
+          <div class="freq-bar-bg"><div class="freq-fill freq-bar-paper" id="freq-paper" style="width:0%"></div></div>
+          <div class="freq-count" id="count-paper">0</div>
+        </div>
+        <div class="freq-row">
+          <div class="freq-move">✂️ Scissors</div>
+          <div class="freq-bar-bg"><div class="freq-fill freq-bar-scissors" id="freq-scissors" style="width:0%"></div></div>
+          <div class="freq-count" id="count-scissors">0</div>
+        </div>
+      </div>
+
+      <!-- Pattern table -->
+      <div class="section-block">
+        <div class="section-label">Pattern Table <span style="color:var(--muted); font-weight:400">(after → then)</span></div>
+        <div class="pattern-grid" id="pattern-grid">
+          <div class="pg-header"></div>
+          <div class="pg-header">🪨</div>
+          <div class="pg-header">📄</div>
+          <div class="pg-header">✂️</div>
+          <!-- rows filled by JS -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+const MOVE_EMOJI = { rock: "🪨", paper: "📄", scissors: "✂️" };
+const MOVE_BEATS = { rock: "scissors", scissors: "paper", paper: "rock" };
+const COUNTER    = { scissors: "rock", paper: "scissors", rock: "paper" };
+
+let busy = false;
+
+// ── Play a move ─────────────────────────────────────────────────────────────
+async function playMove(move) {
+  if (busy) return;
+  busy = true;
+  setButtonsEnabled(false);
+
+  // Show scanning state
+  document.getElementById("scanning").classList.add("active");
+  document.getElementById("result-banner").className = "result-banner";
+  document.getElementById("result-banner").textContent = "";
+
+  // Reset fighters to "thinking"
+  setFighter("player", move, false);
+  setFighter("ai", null, true); // AI still hidden
+
+  try {
+    const res  = await fetch("/api/play", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ move })
+    });
+    const data = await res.json();
+
+    document.getElementById("scanning").classList.remove("active");
+
+    // Small dramatic delay before reveal
+    await sleep(300);
+    revealRound(data);
+
+  } catch (e) {
+    document.getElementById("scanning").classList.remove("active");
+    console.error(e);
+  }
+
+  busy = false;
+  setButtonsEnabled(true);
+}
+
+// ── Reveal round results ─────────────────────────────────────────────────────
+function revealRound(data) {
+  const round = data.round;
+
+  // Update fighters
+  setFighter("player", round.player, false);
+  setFighter("ai",     round.ai,     false);
+
+  // Trigger reveal animation
+  document.getElementById("fighter-player").classList.add("reveal");
+  document.getElementById("fighter-ai").classList.add("reveal");
+  setTimeout(() => {
+    document.getElementById("fighter-player").classList.remove("reveal");
+    document.getElementById("fighter-ai").classList.remove("reveal");
+  }, 500);
+
+  // Result banner
+  const banner  = document.getElementById("result-banner");
+  banner.classList.remove("win", "lose", "tie", "show");
+  void banner.offsetWidth; // reflow
+
+  if (round.result === "player") {
+    banner.textContent = `🎉 You Win! ${round.player} beats ${round.ai}`;
+    banner.classList.add("win", "show");
+  } else if (round.result === "computer") {
+    banner.textContent = `🤖 AI Wins! ${round.ai} beats ${round.player}`;
+    banner.classList.add("lose", "show");
+  } else {
+    banner.textContent = `🤝 Tie! Both played ${round.player}`;
+    banner.classList.add("tie", "show");
+  }
+
+  // Scores
+  updateScores(data.scores, round.round);
+
+  // History
+  addHistoryItem(round);
+
+  // AI brain panel
+  updateThinking(round);
+  updateFrequency(data.frequency);
+  updatePatternTable(data.pattern_table);
+}
+
+// ── Fighter display ──────────────────────────────────────────────────────────
+function setFighter(side, move, waiting) {
+  const emoji = document.getElementById(`${side}-emoji`);
+  const name  = document.getElementById(`${side}-name`);
+  const card  = document.getElementById(`fighter-${side}`);
+
+  if (waiting || !move) {
+    emoji.textContent = side === "ai" ? "⏳" : "❓";
+    name.textContent  = "...";
+    card.classList.add("waiting");
+  } else {
+    emoji.textContent = MOVE_EMOJI[move];
+    name.textContent  = move;
+    card.classList.remove("waiting");
+  }
+}
+
+// ── Scores ───────────────────────────────────────────────────────────────────
+function updateScores(scores, roundNum) {
+  document.getElementById("score-player").textContent = scores.player;
+  document.getElementById("score-ai").textContent     = scores.computer;
+  document.getElementById("score-ties").textContent   = scores.tie;
+  document.getElementById("round-num").textContent    = roundNum;
+}
+
+// ── History log ──────────────────────────────────────────────────────────────
+function addHistoryItem(round) {
+  const list = document.getElementById("history-list");
+
+  // Remove empty state
+  const empty = list.querySelector(".empty-state");
+  if (empty) empty.remove();
+
+  const resultClass = round.result === "player" ? "win" : round.result === "computer" ? "lose" : "tie";
+  const resultText  = round.result === "player" ? "YOU" : round.result === "computer" ? "AI" : "TIE";
+
+  const item = document.createElement("div");
+  item.className = "history-item";
+  item.innerHTML = `
+    <span class="history-round">#${round.round}</span>
+    <span class="history-moves">${MOVE_EMOJI[round.player]} ${round.player} vs ${MOVE_EMOJI[round.ai]} ${round.ai}</span>
+    <span class="history-result ${resultClass}">${resultText}</span>
+  `;
+
+  // Prepend (newest at top)
+  list.insertBefore(item, list.firstChild);
+}
+
+// ── AI Thinking panel ────────────────────────────────────────────────────────
+function updateThinking(round) {
+  const card    = document.getElementById("thinking-card");
+  const empty   = document.getElementById("thinking-empty");
+  const content = document.getElementById("thinking-content");
+  const badge   = document.getElementById("strategy-badge");
+  const text    = document.getElementById("thinking-text");
+  const bar     = document.getElementById("conf-bar");
+  const pct     = document.getElementById("conf-pct");
+
+  empty.style.display   = "none";
+  content.style.display = "block";
+  card.classList.add("active");
+
+  // Strategy badge
+  badge.className = "thinking-strategy";
+  if (round.strategy === "pattern") {
+    badge.classList.add("strategy-pattern");
+    badge.textContent = "Pattern Recognition";
+  } else if (round.strategy === "frequency") {
+    badge.classList.add("strategy-frequency");
+    badge.textContent = "Frequency Analysis";
+  } else {
+    badge.classList.add("strategy-random");
+    badge.textContent = "Random";
+  }
+
+  // Thinking text
+  if (round.prediction) {
+    text.textContent = `Predicted you'd play ${round.prediction.toUpperCase()} → played ${MOVE_EMOJI[COUNTER[round.prediction]]} ${COUNTER[round.prediction].toUpperCase()} to beat it`;
+  } else {
+    text.textContent = "Not enough data yet — played randomly.";
+  }
+
+  // Confidence bar
+  bar.style.width = `${round.confidence}%`;
+  pct.textContent = `${round.confidence}%`;
+
+  // Prediction card
+  if (round.prediction) {
+    const predCard = document.getElementById("prediction-card");
+    predCard.style.display = "flex";
+    document.getElementById("pred-emoji").textContent  = MOVE_EMOJI[round.prediction];
+    document.getElementById("pred-move").textContent   = round.prediction.toUpperCase();
+    document.getElementById("pred-counter").textContent = `→ Countered with ${COUNTER[round.prediction]}`;
+  }
+}
+
+// ── Frequency bars ───────────────────────────────────────────────────────────
+function updateFrequency(freq) {
+  const total = (freq.rock || 0) + (freq.paper || 0) + (freq.scissors || 0);
+  const moves = ["rock", "paper", "scissors"];
+
+  moves.forEach(m => {
+    const count = freq[m] || 0;
+    const pct   = total > 0 ? (count / total * 100) : 0;
+    document.getElementById(`freq-${m}`).style.width = `${pct}%`;
+    document.getElementById(`count-${m}`).textContent = count;
+  });
+}
+
+// ── Pattern table ────────────────────────────────────────────────────────────
+function updatePatternTable(table) {
+  const grid  = document.getElementById("pattern-grid");
+  const moves = ["rock", "paper", "scissors"];
+
+  // Clear old rows (keep header row = first 4 elements)
+  while (grid.children.length > 4) grid.removeChild(grid.lastChild);
+
+  moves.forEach(prev => {
+    const row  = table[prev];
+    const tot  = moves.reduce((s, m) => s + (row[m] || 0), 0);
+    const top  = tot > 0 ? moves.reduce((a, b) => (row[a]||0) >= (row[b]||0) ? a : b) : null;
+
+    const lbl = document.createElement("div");
+    lbl.className = "pg-row-label";
+    lbl.textContent = `${MOVE_EMOJI[prev]} →`;
+    grid.appendChild(lbl);
+
+    moves.forEach(next => {
+      const cell = document.createElement("div");
+      cell.className = "pg-cell";
+      const count = row[next] || 0;
+      cell.textContent = count;
+      if (tot > 0 && next === top && count > 0) cell.classList.add("hot");
+      grid.appendChild(cell);
+    });
+  });
+}
+
+// ── Reset ────────────────────────────────────────────────────────────────────
+async function resetGame() {
+  await fetch("/api/reset", { method: "POST" });
+
+  // Reset UI
+  document.getElementById("score-player").textContent = "0";
+  document.getElementById("score-ai").textContent     = "0";
+  document.getElementById("score-ties").textContent   = "0";
+  document.getElementById("round-num").textContent    = "0";
+
+  setFighter("player", null, true);
+  setFighter("ai",     null, true);
+
+  const banner = document.getElementById("result-banner");
+  banner.className = "result-banner";
+  banner.textContent = "Make your move!";
+
+  document.getElementById("history-list").innerHTML = '<div class="empty-state">No rounds yet — make your first move!</div>';
+
+  // Reset brain panel
+  document.getElementById("thinking-empty").style.display  = "block";
+  document.getElementById("thinking-content").style.display = "none";
+  document.getElementById("thinking-card").classList.remove("active");
+  document.getElementById("prediction-card").style.display = "none";
+  document.getElementById("conf-bar").style.width = "0%";
+
+  // Reset freq bars
+  ["rock","paper","scissors"].forEach(m => {
+    document.getElementById(`freq-${m}`).style.width = "0%";
+    document.getElementById(`count-${m}`).textContent = "0";
+  });
+
+  // Reset pattern table
+  updatePatternTable({ rock:{rock:0,paper:0,scissors:0}, paper:{rock:0,paper:0,scissors:0}, scissors:{rock:0,paper:0,scissors:0} });
+
+  setFighter("player", null, true);
+  document.getElementById("player-emoji").textContent = "🫥";
+  document.getElementById("ai-emoji").textContent = "🤖";
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function setButtonsEnabled(enabled) {
+  ["rock","paper","scissors"].forEach(m => {
+    document.getElementById(`btn-${m}`).disabled = !enabled;
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Init
+document.getElementById("result-banner").classList.add("show");
+document.getElementById("result-banner").textContent = "Make your move!";
+updatePatternTable({ rock:{rock:0,paper:0,scissors:0}, paper:{rock:0,paper:0,scissors:0}, scissors:{rock:0,paper:0,scissors:0} });
+</script>
+</body>
+</html>
